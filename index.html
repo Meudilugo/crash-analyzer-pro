@@ -1,1 +1,334 @@
 
+<!DOCTYPE html>
+
+<html lang="es">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>CRASH ANALYZER PRO</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{
+
+ margin:0;
+
+ background:#090909;
+
+ color:white;
+
+ font-family:Arial,sans-serif;
+
+ padding:20px;
+
+}
+
+header{text-align:center;padding:20px 0}
+
+h1{color:#e5bd55;font-size:27px}
+
+.sub{color:#aaa;font-size:13px}
+
+.card{
+
+ background:#171717;
+
+ border:1px solid #393020;
+
+ border-radius:14px;
+
+ padding:18px;
+
+ margin:15px 0;
+
+}
+
+h2{color:#e5bd55;font-size:18px}
+
+input,button{
+
+ width:100%;
+
+ padding:14px;
+
+ border-radius:9px;
+
+ margin-top:10px;
+
+ font-size:16px;
+
+}
+
+input{
+
+ background:#080808;
+
+ color:white;
+
+ border:1px solid #555;
+
+}
+
+button{
+
+ background:#d5ad45;
+
+ color:#111;
+
+ border:0;
+
+ font-weight:bold;
+
+}
+
+.targets{
+
+ display:grid;
+
+ grid-template-columns:1fr 1fr;
+
+ gap:10px;
+
+}
+
+.target{
+
+ background:#222;
+
+ padding:15px;
+
+ border-radius:10px;
+
+ text-align:center;
+
+}
+
+.number{font-size:25px;color:#e5bd55;font-weight:bold}
+
+.small{color:#aaa;font-size:12px}
+
+#history{line-height:2;overflow-wrap:anywhere}
+
+.good{color:#65d68a}
+
+.bad{color:#ff7777}
+
+footer{text-align:center;color:#777;font-size:12px;margin:25px 0}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h1>CRASH ANALYZER PRO</h1>
+
+<div class="sub">ANÁLISIS ESTADÍSTICO DE RESULTADOS</div>
+
+</header>
+
+<div class="card">
+
+<h2>Registrar resultado</h2>
+
+<input id="result" type="number" min="1" step="0.01"
+
+placeholder="Ejemplo: 1.45">
+
+<button onclick="addResult()">GUARDAR RESULTADO</button>
+
+</div>
+
+<div class="card">
+
+<h2>Estadísticas históricas</h2>
+
+<div class="targets">
+
+<div class="target">
+
+<div class="number" id="total">0</div>
+
+<div class="small">Resultados</div>
+
+</div>
+
+<div class="target">
+
+<div class="number" id="average">0.00x</div>
+
+<div class="small">Promedio</div>
+
+</div>
+
+<div class="target">
+
+<div class="number" id="above">0%</div>
+
+<div class="small">Resultados ≥ 1.10x</div>
+
+</div>
+
+<div class="target">
+
+<div class="number" id="max">0.00x</div>
+
+<div class="small">Mayor resultado</div>
+
+</div>
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>Frecuencia por objetivo</h2>
+
+<div id="frequencies"></div>
+
+</div>
+
+<div class="card">
+
+<h2>Últimos resultados</h2>
+
+<div id="history">Todavía no hay resultados.</div>
+
+<button onclick="clearHistory()">BORRAR HISTORIAL</button>
+
+</div>
+
+<div class="card">
+
+<h2>Información importante</h2>
+
+<p class="small">
+
+Este sistema analiza resultados históricos introducidos manualmente.
+
+No puede conocer ni garantizar el próximo resultado de Crash.
+
+Los resultados anteriores no permiten predecir los siguientes.
+
+</p>
+
+</div>
+
+<footer>CRASH ANALYZER PRO · VERSIÓN 1.0</footer>
+
+<script>
+
+let results = [];
+
+function addResult(){
+
+ const field=document.getElementById("result");
+
+ const value=Number(field.value);
+
+ if(!Number.isFinite(value)||value<1){
+
+  alert("Introduce un resultado válido, igual o superior a 1.00.");
+
+  return;
+
+ }
+
+ results.unshift(value);
+
+ field.value="";
+
+ update();
+
+}
+
+function update(){
+
+ const total=results.length;
+
+ document.getElementById("total").textContent=total;
+
+ if(!total){
+
+  document.getElementById("average").textContent="0.00x";
+
+  document.getElementById("above").textContent="0%";
+
+  document.getElementById("max").textContent="0.00x";
+
+  document.getElementById("frequencies").textContent="";
+
+  document.getElementById("history").textContent="Todavía no hay resultados.";
+
+  return;
+
+ }
+
+ const sum=results.reduce((a,b)=>a+b,0);
+
+ const average=sum/total;
+
+ const above=results.filter(x=>x>=1.10).length;
+
+ document.getElementById("average").textContent=average.toFixed(2)+"x";
+
+ document.getElementById("above").textContent=
+
+  (above/total*100).toFixed(1)+"%";
+
+ document.getElementById("max").textContent=
+
+  Math.max(...results).toFixed(2)+"x";
+
+ const targets=[1.10,1.20,1.50,2.00];
+
+ document.getElementById("frequencies").innerHTML=
+
+  targets.map(t=>{
+
+   const count=results.filter(x=>x>=t).length;
+
+   const pct=(count/total*100).toFixed(1);
+
+   return `<p>${t.toFixed(2)}x: <b>${count}</b> resultados (${pct}%)</p>`;
+
+  }).join("");
+
+ document.getElementById("history").innerHTML=
+
+  results.slice(0,30).map(x=>
+
+   `<span class="${x>=2?'good':'bad'}">${x.toFixed(2)}x</span>`
+
+  ).join(" · ");
+
+}
+
+function clearHistory(){
+
+ if(confirm("¿Seguro que deseas borrar el historial?")){
+
+  results=[];
+
+  update();
+
+ }
+
+}
+
+update();
+
+</script>
+
+</body>
+
+</html>
